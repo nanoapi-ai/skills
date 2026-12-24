@@ -27,8 +27,15 @@ https://nanoapi.ai.
 
    **Claude Code**
 
+   Run these one at a time in Claude Code. First add the marketplace:
+
    ```
    /plugin marketplace add nanoapi-ai/skills
+   ```
+
+   Then install the plugin:
+
+   ```
    /plugin install nanoapi@nanoapi
    ```
 
