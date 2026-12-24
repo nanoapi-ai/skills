@@ -11,7 +11,7 @@
       "source": "./",
       "description": "Generate and edit videos and images with NanoAPI models (Seedance, Kling, Veo, Wan, Nano Banana, GPT Image, ...). Quotes first and asks before spending.",
       "version": "1.0.0",
-      "homepage": "https://nanoapi.ai",
+      "homepage": "https://nanoapi.ai/skills",
       "repository": "https://github.com/nanoapi-ai/skills",
       "license": "MIT",
       "keywords": ["video", "image", "generation", "seedance", "kling", "veo"]

@@ -39,7 +39,7 @@ function apiKey() {
   if (!key) {
     fail(
       "missing_api_key",
-      "NANOAPI_API_KEY is not set. Create an API key at https://nanoapi.ai and export it, " +
+      "NANOAPI_API_KEY is not set. Create an API key at https://nanoapi.ai/console/api-keys and export it, " +
         "e.g. export NANOAPI_API_KEY=... (never paste the key into the chat).",
     );
   }

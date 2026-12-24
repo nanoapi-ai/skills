@@ -24,7 +24,7 @@ Run it with the path to this skill's `scripts/` directory.
 2. **Always pass `--max-cost`** with the amount the user confirmed. Never raise it on your own: if
    a task fails with `max_cost_exceeded`, quote again and ask.
 3. **Never show, print, log or ask for the API key.** The script reads `NANOAPI_API_KEY` from the
-   environment. If it is missing, tell the user to create a key at https://nanoapi.ai and set it
+   environment. If it is missing, tell the user to create a key at https://nanoapi.ai/console/api-keys and set it
    themselves (for example `export NANOAPI_API_KEY=...` in their shell profile); do not ask them to
    paste it into the chat.
 4. **Do not create a task twice.** Videos take minutes (some take 20 minutes). If `create` returns
@@ -110,8 +110,8 @@ a non-zero status. Explain them to the user in plain words:
 |---|---|
 | `missing_api_key`, `invalid_api_key` | The user needs to set a valid `NANOAPI_API_KEY` (rule 3) |
 | `invalid_request` | Fix the parameter named in `param` using the message and `model`'s schema |
-| `insufficient_balance` | Ask the user to top up at https://nanoapi.ai; `balance` shows what is left |
-| `spend_limit_exceeded` | The API key's spending limit is reached; the user can raise it on the website |
+| `insufficient_balance` | Ask the user to top up at https://nanoapi.ai/console/recharge; `balance` shows what is left |
+| `spend_limit_exceeded` | The API key's spending limit is reached; the user can raise it at https://nanoapi.ai/console/api-keys |
 | `max_cost_exceeded` | Costs more than confirmed: quote again and ask (rule 2) |
 | `content_policy` | The prompt or media was rejected; ask the user to change it. No charge |
 | `invalid_media`, `video_too_long`, `video_too_short` | A media link cannot be used; the message says why |

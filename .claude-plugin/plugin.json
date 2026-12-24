@@ -3,7 +3,7 @@
   "description": "Generate and edit videos and images with NanoAPI models. Quotes first and asks before spending.",
   "version": "1.0.0",
   "author": { "name": "NanoAPI", "url": "https://nanoapi.ai" },
-  "homepage": "https://nanoapi.ai",
+  "homepage": "https://nanoapi.ai/skills",
   "repository": "https://github.com/nanoapi-ai/skills",
   "license": "MIT"
 }

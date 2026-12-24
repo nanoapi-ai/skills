@@ -2,6 +2,7 @@
 
 Generate and edit videos and images with [NanoAPI](https://nanoapi.ai) from your AI assistant
 (Claude Code, Codex, Cursor and other agents that support [Agent Skills](https://agentskills.io)).
+More at https://nanoapi.ai/skills.
 
 Ask in plain words, for example *"make a 5 second 16:9 video of a red fox running through snow"*.
 The assistant picks a model, **tells you the price and waits for your OK**, then creates the task,
@@ -13,13 +14,14 @@ https://nanoapi.ai.
 
 ## Setup
 
-1. Create an API key at https://nanoapi.ai and set it in your shell profile (`~/.zshrc`, `~/.bashrc`):
+1. Create an API key at https://nanoapi.ai/console/api-keys and set it in your shell profile (`~/.zshrc`, `~/.bashrc`):
 
    ```bash
    export NANOAPI_API_KEY="your-key"
    ```
 
    Do not paste the key into the chat. Setting a spending limit on the key is a good idea.
+   Top up your balance at https://nanoapi.ai/console/recharge.
 
 2. Install the skill (needs Node.js 18+ to run).
 
@@ -44,7 +46,8 @@ Restart the assistant after setting the key.
 ## Using MCP instead
 
 If your assistant supports remote MCP servers, you can connect it to `https://mcp.nanoapi.ai`
-with the same key, without installing anything:
+with the same key, without installing anything (setup for each client:
+https://nanoapi.ai/mcp-server):
 
 ```bash
 claude mcp add --transport http nanoapi https://mcp.nanoapi.ai --header "Authorization: Bearer $NANOAPI_API_KEY"
