@@ -69,11 +69,15 @@ The skill's script also works on its own:
 
 ```bash
 node skills/nanoapi/scripts/nanoapi.mjs models --type video
-node skills/nanoapi/scripts/nanoapi.mjs quote '{"model":"seedance-2.5","mode":"text_to_video","prompt":"A red fox running through snow","resolution":"720p","aspect_ratio":"16:9","duration":5}'
+node skills/nanoapi/scripts/nanoapi.mjs quote request.json
 node skills/nanoapi/scripts/nanoapi.mjs create request.json --max-cost 0.91 --out ./nanoapi-output
 node skills/nanoapi/scripts/nanoapi.mjs task <task_id> --wait --download ./nanoapi-output
 node skills/nanoapi/scripts/nanoapi.mjs balance
 ```
+
+`request.json` holds the task request, e.g.
+`{"model":"seedance-2.5","mode":"text_to_video","prompt":"A red fox running through snow","resolution":"720p","aspect_ratio":"16:9","duration":5}`.
+Requests are only read from files, never from inline JSON.
 
 ## Notes
 

@@ -4,20 +4,24 @@
 //   node nanoapi.mjs models [--type video|image|edit]
 //   node nanoapi.mjs model <model>
 //   node nanoapi.mjs balance
-//   node nanoapi.mjs quote <request.json | JSON>
-//   node nanoapi.mjs create <request.json | JSON> --max-cost <USD> [--out <dir>] [--name <name>] [--no-wait]
+//   node nanoapi.mjs quote <request.json>
+//   node nanoapi.mjs create <request.json> --max-cost <USD> [--out <dir>] [--name <name>] [--no-wait]
 //   node nanoapi.mjs task <task_id> [--wait] [--download <dir>] [--name <name>]
 //
-// Needs NANOAPI_API_KEY. NANOAPI_BASE_URL defaults to https://api.nanoapi.ai.
+// Needs NANOAPI_API_KEY. NANOAPI_BASE_URL defaults to https://api.nanoapi.ai and may only point at
+// nanoapi.ai over https (or localhost for development), so the key is never sent anywhere else.
+// The request is always read from a file: prompts never go through the shell command line.
 // Results go to stdout as JSON; progress goes to stderr.
 
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
 const VERSION = "1.0.0";
 const BASE_URL = (process.env.NANOAPI_BASE_URL || "https://api.nanoapi.ai").replace(/\/+$/, "");
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const POLL_SECONDS = 10;
 const DEFAULT_TIMEOUT_MINUTES = 60;
 const IN_PROGRESS = new Set(["queued", "running"]);
@@ -46,11 +50,33 @@ function apiKey() {
   return key;
 }
 
+// The API key is only ever sent to nanoapi.ai over https (or to localhost for development). This
+// stops a prompt injection from pointing NANOAPI_BASE_URL at another server to steal the key.
+function checkedBaseUrl() {
+  let url;
+  try {
+    url = new URL(BASE_URL);
+  } catch {
+    fail("invalid_base_url", "NANOAPI_BASE_URL is not a valid URL.");
+  }
+  const host = url.hostname.toLowerCase();
+  const official = url.protocol === "https:" && (host === "nanoapi.ai" || host.endsWith(".nanoapi.ai"));
+  const local = url.protocol === "http:" && LOCAL_HOSTS.has(host);
+  if (!(official || local) || url.username || url.password) {
+    fail(
+      "invalid_base_url",
+      "NANOAPI_BASE_URL must be an https://*.nanoapi.ai address. Unset it to use https://api.nanoapi.ai.",
+    );
+  }
+  return BASE_URL;
+}
+
 const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 
 // One API call. Network errors and 5xx are retried a few times; with an Idempotency-Key a retry
 // returns the same task instead of creating another one.
 async function api(method, path, { body, headers = {}, retries = 3 } = {}) {
+  const base = checkedBaseUrl();
   const init = {
     method,
     headers: {
@@ -64,7 +90,7 @@ async function api(method, path, { body, headers = {}, retries = 3 } = {}) {
   for (let attempt = 0; ; attempt++) {
     let response;
     try {
-      response = await fetch(BASE_URL + path, { ...init, signal: AbortSignal.timeout(60_000) });
+      response = await fetch(base + path, { ...init, signal: AbortSignal.timeout(60_000) });
     } catch (exc) {
       if (attempt < retries) {
         await sleep(2 ** attempt);
@@ -116,10 +142,14 @@ function parseArgs(argv) {
   return { positional, options };
 }
 
-// A request is inline JSON or a path to a JSON file.
+// The request is always a JSON file. Inline JSON is not accepted on purpose: a prompt with quotes or
+// shell syntax in it must never be pasted into a shell command.
 function readRequest(source) {
-  if (!source) fail("usage", "Pass the task request as a JSON file path or an inline JSON string.");
-  const text = source.trim().startsWith("{") ? source : readFileOrFail(source);
+  if (!source) fail("usage", "Pass the path of a JSON file that holds the task request.");
+  if (source.trim().startsWith("{")) {
+    fail("usage", "Write the request to a JSON file and pass its path; inline JSON is not accepted.");
+  }
+  const text = readFileOrFail(source);
   try {
     const request = JSON.parse(text);
     if (typeof request !== "object" || request === null || Array.isArray(request)) throw 0;
@@ -207,9 +237,20 @@ async function download(task, dir, name) {
   for (const output of task.outputs) {
     const suffix = task.outputs.length > 1 ? `-${output.index + 1}` : "";
     const path = uniquePath(dir, base + suffix, extensionOf(output));
+    const link = new URL(output.url);
+    if (!(link.protocol === "https:" || (link.protocol === "http:" && LOCAL_HOSTS.has(link.hostname)))) {
+      fail("download_failed", `Refusing a non-https link: ${output.url}`);
+    }
     const response = await fetch(output.url, { signal: AbortSignal.timeout(600_000) });
-    if (!response.ok) fail("download_failed", `Could not download ${output.url} (HTTP ${response.status}).`);
-    await writeFile(path, Buffer.from(await response.arrayBuffer()));
+    if (!response.ok || !response.body) {
+      fail("download_failed", `Could not download ${output.url} (HTTP ${response.status}).`);
+    }
+    try {  // streamed to disk: videos can be large
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(path));
+    } catch (exc) {
+      rmSync(path, { force: true });
+      fail("download_failed", `Could not download ${output.url}: ${exc.message}`);
+    }
     files.push(resolve(path));
     progress(`saved ${path}`);
   }
